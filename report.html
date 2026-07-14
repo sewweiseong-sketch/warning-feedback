@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Report · Evidence‑Based Feedback</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- ====== NAVIGATION WITH HAMBURGER MENU ====== -->
+  <nav class="navbar">
+    <div class="logo"><i class="fas fa-shield-alt"></i><span>SecuFeedback</span></div>
+    <button class="hamburger" id="hamburgerBtn" aria-label="Toggle navigation menu">
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
+    <div class="nav-links" id="navLinks">
+      <a href="index.html"><i class="fas fa-home"></i> Home</a>
+      <a href="analysis.html"><i class="fas fa-chart-pie"></i> Analytics</a>
+      <a href="dashboard.html"><i class="fas fa-dashboard"></i> Dashboard</a>
+      <a href="report.html" class="active"><i class="fas fa-file-alt"></i> Report</a>
+      <a href="learning.html"><i class="fas fa-graduation-cap"></i> Knowledge</a>
+    </div>
+  </nav>
+
+  <div class="container report-container">
+    <!-- ===== REPORT HEADER ===== -->
+    <div class="report-header">
+      <div>
+        <h1 class="report-title">Your Knowledge Report</h1>
+        <p class="report-subtitle">Detailed analysis of your browser security knowledge</p>
+      </div>
+      <div class="header-actions">
+        <button class="refresh-btn" id="refreshBtn"><i class="fas fa-sync-alt"></i> Refresh</button>
+      </div>
+    </div>
+
+    <!-- ===== SCORE CIRCLE ===== -->
+    <div class="score-section">
+      <div class="score-circle">
+        <svg viewBox="0 0 140 140">
+          <circle cx="70" cy="70" r="55" fill="none" stroke="rgba(148,163,184,0.08)" stroke-width="10"/>
+          <circle class="score-ring" cx="70" cy="70" r="55" fill="none" stroke="#4ade80" stroke-width="10" 
+            stroke-dasharray="345.58" stroke-dashoffset="207.35" 
+            transform="rotate(-90 70 70)"/>
+        </svg>
+        <div class="score-center">
+          <span class="score-value" id="scorePercent">0%</span>
+          <span class="score-label">Average Security Knowledge</span>
+        </div>
+      </div>
+      <p class="score-description" id="scoreDesc">Complete a knowledge check to see your results.</p>
+    </div>
+
+    <!-- ===== STATS CARDS ===== -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-number" id="correctCount">0</div>
+        <div class="stat-label">Correct</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="wrongCount">0</div>
+        <div class="stat-label">Wrong/Unsure</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="totalQuestions">0</div>
+        <div class="stat-label">Total Questions</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="lastAttempt">—</div>
+        <div class="stat-label">Last Attempt</div>
+      </div>
+    </div>
+
+    <!-- ===== QUESTION REVIEW ===== -->
+    <div class="question-review-section">
+      <div class="section-header">
+        <div class="header-left">
+          <i class="fas fa-question-circle"></i>
+          <h3>Question Review</h3>
+        </div>
+        <span class="section-badge" id="questionCount">0 questions</span>
+      </div>
+      <div class="question-list" id="questionList">
+        <!-- Will be populated dynamically -->
+      </div>
+    </div>
+
+    <!-- ===== ACTION BUTTONS ===== -->
+    <div class="action-buttons">
+      <button class="back-home-btn" onclick="window.location.href='index.html'">
+        <i class="fas fa-home"></i> Back to Home
+      </button>
+      <button class="clear-history-btn" id="clearAllBtn">
+        <i class="fas fa-trash-alt"></i> Clear All Data
+      </button>
+    </div>
+  </div>
+
+  <footer><i class="fas fa-shield-halved"></i> Report · Knowledge check records (report.html)</footer>
+
+  <script>
+    // ===== HAMBURGER MENU TOGGLE =====
+    document.addEventListener('DOMContentLoaded', function() {
+      const hamburger = document.getElementById('hamburgerBtn');
+      const navLinks = document.getElementById('navLinks');
+      
+      if (hamburger && navLinks) {
+        hamburger.addEventListener('click', function(e) {
+          e.stopPropagation();
+          this.classList.toggle('active');
+          navLinks.classList.toggle('active');
+        });
+
+        navLinks.querySelectorAll('a').forEach(link => {
+          link.addEventListener('click', function() {
+            hamburger.classList.remove('active');
+            navLinks.classList.remove('active');
+          });
+        });
+
+        document.addEventListener('click', function(e) {
+          if (!navLinks.contains(e.target) && !hamburger.contains(e.target)) {
+            hamburger.classList.remove('active');
+            navLinks.classList.remove('active');
+          }
+        });
+      }
+    });
+
+    // ===== KNOWLEDGE REPORT SYSTEM =====
+    (function() {
+      function loadReportData() {
+        const data = localStorage.getItem('knowledgeReport');
+        if (data) return JSON.parse(data);
+        return { correct: 0, wrong: 0, total: 0, history: [], lastAttempt: null };
+      }
+
+      function saveReportData(data) {
+        localStorage.setItem('knowledgeReport', JSON.stringify(data));
+      }
+
+      function showNotification(message, type) {
+        const colors = { success: 'rgba(74,222,128,0.1)', info: 'rgba(96,165,250,0.1)', error: 'rgba(248,113,113,0.1)' };
+        const borderColors = { success: 'rgba(74,222,128,0.2)', info: 'rgba(96,165,250,0.2)', error: 'rgba(248,113,113,0.2)' };
+        const textColors = { success: '#4ade80', info: '#60a5fa', error: '#f87171' };
+        const icons = { success: 'fa-check-circle', info: 'fa-info-circle', error: 'fa-exclamation-circle' };
+
+        const notification = document.createElement('div');
+        notification.style.cssText = `
+          position: fixed; top: 80px; right: 20px;
+          background: ${colors[type]}; border: 1px solid ${borderColors[type]};
+          color: ${textColors[type]}; padding: 14px 24px; border-radius: 12px;
+          z-index: 1000; font-weight: 500; backdrop-filter: blur(12px);
+          box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+          display: flex; align-items: center; gap: 10px;
+          animation: slideIn 0.5s ease;
+        `;
+        notification.innerHTML = `<i class="fas ${icons[type]}"></i> ${message}`;
+        document.body.appendChild(notification);
+        setTimeout(() => {
+          notification.style.transition = 'all 0.5s ease';
+          notification.style.opacity = '0';
+          notification.style.transform = 'translateX(50px)';
+          setTimeout(() => notification.remove(), 500);
+        }, 3000);
+      }
+
+      function clearAllData() {
+        if (confirm('⚠️ Are you sure you want to clear ALL data?\n\nThis will delete:\n• All knowledge check results\n• All decisions made\n• All session history\n\nThis action cannot be undone!')) {
+          localStorage.removeItem('knowledgeReport');
+          localStorage.removeItem('decisionData');
+          localStorage.removeItem('knowledgeResult');
+          localStorage.removeItem('sessionId');
+          localStorage.removeItem('allSessions');
+          showNotification('✅ All data has been cleared successfully!', 'success');
+          renderReport();
+          localStorage.setItem('dataCleared', Date.now().toString());
+          setTimeout(() => localStorage.removeItem('dataCleared'), 100);
+        }
+      }
+
+      function renderReport() {
+        const report = loadReportData();
+        const correctEl = document.getElementById('correctCount');
+        const wrongEl = document.getElementById('wrongCount');
+        const totalEl = document.getElementById('totalQuestions');
+        const lastEl = document.getElementById('lastAttempt');
+        const scorePercent = document.getElementById('scorePercent');
+        const scoreDesc = document.getElementById('scoreDesc');
+        const questionList = document.getElementById('questionList');
+        const questionCount = document.getElementById('questionCount');
+
+        const latest = report.history.length > 0 ? report.history[report.history.length - 1] : null;
+        
+        if (latest) {
+          const correct = latest.correct || 0;
+          const total = latest.total || 5;
+          const wrong = total - correct;
+          const percent = Math.round((correct / total) * 100);
+
+          correctEl.textContent = correct;
+          wrongEl.textContent = wrong;
+          totalEl.textContent = total;
+          
+          const dateObj = new Date(latest.date);
+          lastEl.innerHTML = dateObj.toLocaleDateString() + ',<br>' + dateObj.toLocaleTimeString();
+
+          const circumference = 345.58;
+          const offset = circumference * (1 - percent / 100);
+          const ring = document.querySelector('.score-ring');
+          if (ring) {
+            ring.style.strokeDashoffset = offset;
+            ring.style.stroke = percent >= 70 ? '#4ade80' : percent >= 50 ? '#fbbf24' : '#f87171';
+          }
+          scorePercent.textContent = percent + '%';
+          scoreDesc.textContent = `You answered ${correct} out of ${total} questions correctly on your latest attempt.`;
+
+          if (latest.questions && latest.questions.length > 0) {
+            const questions = latest.questions;
+            const correctCount = questions.filter(q => q.correct).length;
+            questionCount.textContent = `${questions.length} questions · ${correctCount} correct`;
+            
+            questionList.innerHTML = questions.map((q, i) => `
+              <div class="question-item ${q.correct ? 'correct' : 'wrong'}">
+                <span class="question-status"><i class="fas fa-${q.correct ? 'check-circle' : 'times-circle'}"></i></span>
+                <span class="question-text">${q.question || 'Question ' + (i+1)}</span>
+                <span class="question-badge ${q.correct ? 'correct' : 'wrong'}">${q.correct ? 'Correct' : 'Wrong'}</span>
+              </div>
+            `).join('');
+          } else {
+            questionCount.textContent = `${latest.total} questions · ${latest.correct} correct`;
+            const sampleQuestions = [
+              { correct: true, question: 'EV (Extended Validation) certificates' },
+              { correct: false, question: 'Mixed active content risk' },
+              { correct: true, question: 'Certificate Transparency (CT)' },
+              { correct: true, question: 'HSTS (HTTP Strict Transport Security)' }
+            ];
+            questionList.innerHTML = sampleQuestions.map((q, i) => `
+              <div class="question-item ${q.correct ? 'correct' : 'wrong'}">
+                <span class="question-status"><i class="fas fa-${q.correct ? 'check-circle' : 'times-circle'}"></i></span>
+                <span class="question-text">${q.question}</span>
+                <span class="question-badge ${q.correct ? 'correct' : 'wrong'}">${q.correct ? 'Correct' : 'Wrong'}</span>
+              </div>
+            `).join('');
+          }
+        } else {
+          correctEl.textContent = '0';
+          wrongEl.textContent = '0';
+          totalEl.textContent = '0';
+          lastEl.textContent = '—';
+          scorePercent.textContent = '0%';
+          scoreDesc.textContent = 'Complete a knowledge check to see your results.';
+          questionCount.textContent = '0 questions';
+          questionList.innerHTML = `<div class="no-questions"><i class="fas fa-file-alt"></i><p>No questions answered yet</p></div>`;
+        }
+      }
+
+      document.addEventListener('DOMContentLoaded', function() {
+        renderReport();
+
+        document.getElementById('refreshBtn')?.addEventListener('click', function() {
+          renderReport();
+          this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Refreshing...';
+          setTimeout(() => { this.innerHTML = '<i class="fas fa-sync-alt"></i> Refresh'; }, 800);
+          showNotification('Report refreshed!', 'info');
+        });
+
+        document.getElementById('clearAllBtn')?.addEventListener('click', clearAllData);
+
+        window.addEventListener('storage', function(e) {
+          if (e.key === 'dataCleared') renderReport();
+        });
+      });
+
+      window.clearAllData = clearAllData;
+      window.renderReport = renderReport;
+    })();
+  </script>
+</body>
+</html>
